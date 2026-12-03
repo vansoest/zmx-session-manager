@@ -149,8 +149,7 @@ func KillSession(s Session) error {
 		err error
 	)
 	if s.IsRemote() {
-		args := sshArgs(s.Host, "kill")
-		args = append(args, s.Name)
+		args := RemoteZmxArgv(s.Host, "kill", s.Name)
 		out, err = runCombinedOutput("ssh", args...)
 	} else {
 		cmd := deps.command("zmx", "kill", s.Name)

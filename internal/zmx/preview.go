@@ -34,8 +34,9 @@ func fetchPreviewFrom(host string, name string, lines int) string {
 
 	cmdName, args := "zmx", []string{"history", name, "--vt"}
 	if host != "" {
-		cmdName, args = "ssh", sshArgs(host, "history")
-		args = append(args, name, "--vt")
+		// every ssh arg after the host is space-joined into the remote
+		// command, so --vt must be quoted inside the sh -c element too
+		cmdName, args = "ssh", RemoteZmxArgv(host, "history", name, "--vt")
 	}
 	cmd := deps.commandContext(ctx, cmdName, args...)
 	cmd.Env = ExistingSessionEnv()

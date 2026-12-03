@@ -132,14 +132,33 @@ func shownErrorTail(out []byte) string {
 	return strings.Join(lines, "\n")
 }
 
-// sshArgs builds the ssh invocation for a remote subcommand over a login
-// shell so profile PATHs resolve zmx under non-interactive ssh. Options make
-// headless use fail fast instead of prompting.
+// sshArgs builds the ssh invocation for a remote zmx subcommand over a login
+// shell so profile PATHs resolve zmx under non-interactive ssh. The command
+// must be quoted as ONE argv element: a bare extra element would be
+// interpreted by zmx as a session name (e.g. `zmx history name --vt` became
+// `zmx history` = list dumps, showing the session table in the preview pane).
+// Options make headless use fail fast instead of prompting.
 func sshArgs(host string, sub string) []string {
 	return []string{
 		"-o", "ConnectTimeout=3",
 		"-o", "BatchMode=yes",
 		host,
 		"sh", "-lc", "zmx " + sub,
+	}
+}
+
+// RemoteZmxArgv returns the ssh argv for `zmx <sub> <args...>` on host, with
+// args shell-quoted; single argv element per RemoteZmxArgv contract.
+func RemoteZmxArgv(host string, sub string, args ...string) []string {
+	quoted := make([]string, len(args))
+	for i, a := range args {
+		quoted[i] = "'" + strings.ReplaceAll(a, "'", `'\''`) + "'"
+	}
+	parts := append([]string{"zmx " + sub}, quoted...)
+	return []string{
+		"-o", "ConnectTimeout=3",
+		"-o", "BatchMode=yes",
+		host,
+		"sh", "-lc", strings.Join(parts, " "),
 	}
 }
